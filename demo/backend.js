@@ -492,7 +492,14 @@ function masukkan_(u, k, info) {
 A['auth.keluar'] = { tulis: true, bebas: true, terbatas: true, fn: function (c) { if (c.did && pusat_().ambil('Perangkat', c.did)) pusat_().ubah('Perangkat', c.did, { status: 'KELUAR' }); return { ok: 1 }; } };
 A['auth.lupaSandi'] = { publik: true, tulis: true, fn: function (c, p) { var u = cariEmail_(p.email); batasiHarian_('lupa_' + hashTeks_(p.email).slice(0, 10), 5); if (u && u.status === 'AKTIF') pesanApm_('RESET', u, { tautan: urlApp_('sandi-baru/' + kodeSekali_('RESET', u.id, 30)) }); return { ok: 1 }; } };
 A['auth.resetSandi'] = { publik: true, tulis: true, fn: function (c, p) { var P = pusat_(), r = pakaiKode_('RESET', p.kode), u = P.wajib('Pengguna', r.tenant_id, 'Akun'); P.ubah('Pengguna', u.id, Object.assign(sandiBaru_(p.sandi), { versi_sesi: u.versi_sesi + 1, gagal_login: 0, kunci_sampai: '' })); P.ubah('Undangan', r.id, { status: 'DIPAKAI' }); return { ok: 1 }; } };
-A['auth.gantiSandi'] = { tulis: true, bebas: true, terbatas: true, fn: function (c, p) { var P = pusat_(), u = P.ambil('Pengguna', c.uid); if (!sama_(hashSandi_(p.lama, u.salt, u.iterasi), u.hash_sandi)) throw galat_('ISIAN', 'Kata sandi lama salah.', { lama: 'Kata sandi lama salah' }); P.ubah('Pengguna', u.id, Object.assign(sandiBaru_(p.sandi), { versi_sesi: u.versi_sesi + 1 })); return { token: buatToken_({ u: u.id, k: c.kid, d: c.did, v: u.versi_sesi, p: c.platform ? 1 : 0, g: c.ingat }) }; } };
+A['auth.gantiSandi'] = { tulis: true, bebas: true, terbatas: true, fn: function (c, p) {
+  var P = pusat_(), u = P.ambil('Pengguna', c.uid), ck = CacheX.c(), kk = 'sandi_gagal_' + c.uid, n = +(ck.get(kk) || 0);
+  if (u.platform === 1 && !c.platform) throw galat_('TOLAK', 'Selesaikan verifikasi 6 angka dulu.');      // sandi saja belum cukup untuk mengubah akun Super Admin
+  if (n >= 5) throw galat_('TERKUNCI', 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.');
+  if (!sama_(hashSandi_(p.lama, u.salt, u.iterasi), u.hash_sandi)) { ck.put(kk, String(n + 1), 300); throw galat_('ISIAN', 'Kata sandi lama salah.', { lama: 'Kata sandi lama salah' }); }
+  if (String(p.sandi) === String(p.lama)) throw galat_('ISIAN', 'Kata sandi baru harus berbeda.', { sandi: 'Harus berbeda dari yang lama' });
+  ck.remove(kk); if (u.platform === 1) auditP_(c, 'UBAH', 'Super Admin', '', 'Mengganti kata sandi');
+  P.ubah('Pengguna', u.id, Object.assign(sandiBaru_(p.sandi), { versi_sesi: u.versi_sesi + 1 })); return { token: buatToken_({ u: u.id, k: c.kid, d: c.did, v: u.versi_sesi, p: c.platform ? 1 : 0, g: c.ingat }) }; } };
 A['auth.ubahAkun'] = { tulis: true, bebas: true, terbatas: true, fn: function (c, p) { wajib_(p, { nama: 'Nama' }); pusat_().ubah('Pengguna', c.uid, { nama: teks_(p.nama, 80), no_wa: hp_(p.no_wa) }); return { ok: 1 }; } };
 
 /* TOTP (RFC 6238) untuk Super Admin */

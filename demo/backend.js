@@ -380,7 +380,7 @@ function nomor_(db, awalan, lebar) { var r = db.ambil('Urut', awalan), n = (r ? 
 function audit_(ctx, aksi, objek, id, ringkas) { ctx.db.tambah('Audit', { pelaku: ctx.oleh, aksi: aksi, objek: objek, objek_id: id, ringkasan: teks_(ringkas, 300), waktu: kini_() }); }
 function auditP_(ctx, aksi, objek, tid, ringkas) { pusat_().tambah('Audit_Platform', { pelaku_id: ctx.uid || 'SISTEM', aksi: aksi, objek: objek, tenant_id: tid || '', ringkasan: teks_(ringkas, 300), waktu: kini_() }); }
 function periode_(ctx, iso) { return tglLokal_(iso || kini_(), ctx.z).slice(0, 7); }
-function urlApp_(hash) { return (prop_('APP_URL') || 'https://pos.apmdigital.ai.id/app.html') + (hash ? '#/' + hash : ''); }
+function urlApp_(hash) { return (prop_('APP_URL') || 'https://multi-pos.apmdigital.ai.id/app.html') + (hash ? '#/' + hash : ''); }
 function hangatkan_() { var c = CacheX.c(); if (c.get('hangat')) return; c.put('hangat', '1', 50); var P = pusat_();['Pengguna', 'Keanggotaan', 'Tenant', 'Perangkat', 'Langganan', 'Paket', 'Paket_Fitur', 'Pengaturan_Platform'].forEach(function (t) { P.muat(t); }); }
 function bersihkanCache() { Object.keys(SKEMA_PUSAT).concat('#data').forEach(function (t) { CacheX.c().remove(pusat_()._kv(t)); }); pusat_().semua('Tenant').forEach(function (t) { if (t.file_id) Object.keys(SKEMA_TOKO).concat('#data').forEach(function (x) { CacheX.c().remove(berkas_(t.file_id, 'T')._kv(x)); }); }); Logger.log('Cache dibersihkan.'); }
 
@@ -1123,7 +1123,7 @@ A['apm.emailSimpan'] = { platform: true, tulis: true, fn: function (c, p) {
   setProp_('EMAIL_DARI', d); if (k) setProp_('RESEND_KEY', k); auditP_(c, 'UBAH', 'Pengirim email', '', d); return { ok: 1 };
 } };
 A['apm.aturSimpan'] = { platform: true, tulis: true, fn: function (c, p) {
-  var P = pusat_(); ['EMAIL_APM', 'REKENING', 'QRIS_TEKS'].forEach(function (k) { if (p[k] !== undefined) P.simpan('Pengaturan_Platform', k, { nilai: teks_(p[k], 300) }); }); if (p.WA_APM !== undefined) P.simpan('Pengaturan_Platform', 'WA_APM', { nilai: hp_(p.WA_APM) }); if (p.app_url) { if (!/^https:\/\/[^\s]+$/.test(p.app_url)) throw galat_('ISIAN', 'Alamat aplikasi harus diawali https://', { app_url: 'Contoh: https://pos.apmdigital.ai.id/app.html' }); setProp_('APP_URL', p.app_url); }
+  var P = pusat_(); ['EMAIL_APM', 'REKENING', 'QRIS_TEKS'].forEach(function (k) { if (p[k] !== undefined) P.simpan('Pengaturan_Platform', k, { nilai: teks_(p[k], 300) }); }); if (p.WA_APM !== undefined) P.simpan('Pengaturan_Platform', 'WA_APM', { nilai: hp_(p.WA_APM) }); if (p.app_url) { if (!/^https:\/\/[^\s]+$/.test(p.app_url)) throw galat_('ISIAN', 'Alamat aplikasi harus diawali https://', { app_url: 'Contoh: https://multi-pos.apmdigital.ai.id/app.html' }); setProp_('APP_URL', p.app_url); }
   if (p.token === '__HAPUS__') delProp_('WA_APM_TOKEN'); else if (p.token) setProp_('WA_APM_TOKEN', teks_(p.token, 80)); if (p.qris_data) { var m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(p.qris_data); if (!m) throw galat_('ISIAN', 'Gambar QRIS harus JPG atau PNG.'); P.simpan('Pengaturan_Platform', 'QRIS_GAMBAR', { nilai: DriveApp.getFolderById(prop_('FOLDER_BUKTI')).createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'QRIS APM')).getId() }); } auditP_(c, 'UBAH', 'Pengaturan platform', '', ''); return { ok: 1 };
 } };
 

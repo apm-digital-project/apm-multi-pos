@@ -1,0 +1,22 @@
+{
+  "name": "APM Multi Pos",
+  "short_name": "Multi Pos",
+  "description": "Aplikasi kasir, stok, dan bengkel untuk usaha Anda.",
+  "id": "./app.html",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDEDF9",
+  "theme_color": "#4452F3",
+  "lang": "id",
+  "categories": ["business", "finance"],
+  "icons": [
+    { "src": "img/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/ikon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Kasir", "url": "./app.html#/kasir", "icons": [{ "src": "img/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Penjualan", "url": "./app.html#/penjualan", "icons": [{ "src": "img/ikon-192.png", "sizes": "192x192" }] }
+  ]
+}

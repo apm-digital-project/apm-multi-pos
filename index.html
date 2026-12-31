@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>APM Multi Pos: aplikasi kasir, stok, dan bengkel</title>
+<meta name="description" content="Catat penjualan, stok, dan servis kendaraan dari laptop atau HP. Mulai gratis dengan 100 penjualan per bulan, naik ke Basic Rp79.000 saat usaha berkembang.">
+<meta name="theme-color" content="#EDEDF9">
+<link rel="canonical" href="https://pos.apmdigital.ai.id/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="APM Multi Pos: kasir dan bengkel, rapi dalam satu aplikasi">
+<meta property="og:description" content="Catat penjualan, stok, dan servis kendaraan dari laptop atau HP. Bisa dicoba tanpa daftar.">
+<meta property="og:image" content="https://pos.apmdigital.ai.id/img/bagikan.jpg">
+<meta property="og:url" content="https://pos.apmdigital.ai.id/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/ikon-192.png">
+<link rel="apple-touch-icon" href="img/ikon-180.png">
+<link rel="preload" href="font/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/tema.js" data-bawaan="1"></script>
+<link rel="stylesheet" href="css/gaya.css">
+<link rel="stylesheet" href="css/depan.css">
+</head>
+<body>
+<div class="wrp">
+  <header class="nav1">
+    <a class="lg" href="./"><img src="img/ikon-192.png" alt="" width="36" height="36">APM Multi Pos</a>
+    <nav aria-label="Bagian halaman"><a href="#fitur">Fitur</a><a href="#bengkel">Bengkel</a><a href="#harga">Harga</a><a href="#tanya">Tanya Jawab</a></nav>
+    <div class="ak br"><a class="t s" href="app.html">Masuk</a><a class="t sh" href="app.html?demo=1#/demo" data-coba>Coba Demo</a></div>
+  </header>
+
+  <section class="hero">
+    <svg class="ombak" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="13" aria-hidden="true"><path d="M-10 150c60-6 84-30 112-58s60-46 130-52"/><path d="M52 156c44-10 62-30 88-52s52-34 92-38"/></svg>
+    <div class="kiri">
+      <h1>Kasir dan bengkel, rapi dalam satu aplikasi</h1>
+      <p>Catat penjualan, stok, dan servis kendaraan dari laptop atau HP. Struknya bisa langsung dikirim ke WhatsApp pelanggan.</p>
+      <div class="br w"><a class="t pth" href="app.html?demo=1#/demo" data-coba>Coba Demo</a><a class="t grs" href="app.html#/daftar?paket=basic">Langganan</a></div>
+      <div class="tl"><a href="#" data-wa="konsultasi" target="_blank" rel="noopener"><span data-i="message-circle"></span><span>Konsultasi<span class="sh"> lewat WhatsApp</span></span></a><a href="#pesan"><span data-i="clipboard-list"></span>Pesan sekarang</a></div>
+      <p id="sisa" style="font-size:14px" hidden></p>
+    </div>
+    <div class="pgg" id="pgg">
+      <div class="cad"><img src="img/layar-kasir.webp" alt="Layar kasir APM Multi Pos di HP" width="390" height="844" fetchpriority="high"></div>
+      <canvas id="kvs" aria-label="HP yang berputar dan menampilkan halaman aplikasi. Geser untuk memutar atau berganti halaman." role="img"></canvas>
+      <div class="kpt" id="kpt" hidden><p id="kptt" aria-live="off"></p><button id="jeda" aria-label="Jeda animasi"></button></div>
+    </div>
+  </section>
+
+  <section class="k ftr" id="fitur">
+    <div><span class="ub b p" data-i="shopping-cart"></span><h2>Jualan cepat, struk langsung jadi</h2><p>Ketuk barang atau pindai barcode, terima tunai, QRIS, atau transfer. Kembalian dihitung otomatis dan struknya bisa dicetak atau dikirim ke WhatsApp.</p><p style="margin-top:12px;font-weight:600;color:var(--pl)">Coba sendiri: ketuk salah satu barangnya</p></div>
+    <div class="alas"><div class="mini"><div class="k"><div class="br sb" style="margin-bottom:10px"><b>Produk</b><small>Ketuk untuk menambah</small></div><div class="mpd" id="mpd"></div></div><div class="k" id="mkr" style="display:flex;flex-direction:column"></div></div></div>
+  </section>
+
+  <section class="k ftr blk" id="stok">
+    <div><span class="ub b p" data-i="boxes"></span><h2>Stok berkurang sendiri</h2><p>Setiap barang yang terjual, dipakai mekanik, atau dibeli dari supplier langsung mengubah stok, lengkap dengan catatan siapa dan kapan.</p><p style="margin-top:12px;font-weight:600;color:var(--pl)">Stok di sini ikut berubah saat Anda berjualan di atas</p></div>
+    <div class="alas" id="stk"></div>
+  </section>
+
+  <section class="k ftr" id="bengkel">
+    <div><span class="ub b p" data-i="wrench"></span><h2>Setiap kendaraan servis terpantau</h2><p>Terima kendaraan, kirim estimasi, simpan persetujuan pelanggan, catat suku cadang, lalu buat invoice. Pelanggan dikabari saat kendaraannya siap.</p></div>
+    <div class="alas" id="wod"></div>
+  </section>
+
+  <section class="k wrn" id="warna">
+    <div class="jr b"><div><h2>Warnanya ikut toko Anda</h2><p class="k2" style="font-size:16px;line-height:26px;margin-top:8px">Pilih satu warna, seluruh aplikasi menyesuaikan. Halaman ini juga: coba tekan salah satunya. Tersedia tampilan siang dan malam.</p></div><div class="wr" id="wrp"></div><div class="br w"><button class="t s" id="mdm"></button></div></div>
+    <div id="wrv"></div>
+  </section>
+
+  <section id="harga">
+    <div class="br sb w"><div><h2 class="jdl">Harga</h2><p class="k2" style="font-size:16px;margin-top:4px">Mulai gratis, naik paket saat usaha berkembang.</p></div><div class="sg" style="background:var(--kartu)" role="group" aria-label="Lama langganan"><button data-sk="" aria-pressed="true">Bulanan</button><button data-sk="th" aria-pressed="false">Tahunan</button></div></div>
+    <div class="hrg" id="hrg"></div>
+  </section>
+
+  <section>
+    <h2 class="jdl">Mulai dalam tiga langkah</h2>
+    <ol class="jln"><li class="k"><h3>Daftar dengan email</h3><p>Tulis nama usaha dan pilih jenisnya. Tidak perlu kartu kredit.</p></li><li class="k"><h3>Masukkan barang atau jasa</h3><p>Satu per satu dari HP, atau sekaligus dari berkas Excel yang disimpan sebagai CSV.</p></li><li class="k"><h3>Buka kasir</h3><p>Pasang di layar utama HP dan laptop. Datanya sama di semua perangkat.</p></li></ol>
+  </section>
+
+  <section class="k p pso" id="pesan">
+    <div class="jr b" style="align-content:start"><h2>Mau dibantu dari awal?</h2><p style="font-size:17px;line-height:27px">Ceritakan usaha Anda. Kami bantu memilih paket, menyiapkan toko, sampai memindahkan data dari catatan lama.</p><div><a class="t s" href="#" data-wa="konsultasi" target="_blank" rel="noopener"><span data-i="message-circle"></span>Konsultasi lewat WhatsApp</a></div></div>
+    <form id="fps" class="jr b" novalidate>
+      <div class="r g2 sm1"><label class="f"><span>Nama Anda</span><input class="i1" name="nama" autocomplete="name" maxlength="80"></label><label class="f"><span>Nomor WhatsApp</span><input class="i1" name="no_wa" type="tel" autocomplete="tel" placeholder="08…" maxlength="18"></label></div>
+      <div class="r g2 sm1"><label class="f"><span>Nama usaha</span><input class="i1" name="nama_usaha" maxlength="80"></label><label class="f"><span>Paket yang diminati</span><select class="i1" name="paket" id="fpk"><option>Basic</option><option>Free</option><option>Silver</option><option>Gold</option><option>Belum tahu</option></select></label></div>
+      <label class="f"><span>Kebutuhan Anda</span><textarea class="i1" name="catatan" maxlength="300" placeholder="Contoh: bengkel motor dengan 2 mekanik, mau memindahkan 300 barang"></textarea></label>
+      <input name="situs" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      <button class="t bs lb">Pesan Sekarang</button>
+    </form>
+  </section>
+
+  <section class="k" id="tanya" style="padding:32px">
+    <h2 class="jdl" style="margin-bottom:8px">Pertanyaan umum</h2>
+    <details class="tj" open><summary>Bisa dipakai untuk toko dan bengkel sekaligus?<span data-i="chevron-down"></span></summary><p>Bisa. Barang di kasir dan suku cadang di bengkel memakai stok yang sama. Fitur work order bengkel ada di paket Basic.</p></details>
+    <details class="tj"><summary>Harus membeli alat khusus?<span data-i="chevron-down"></span></summary><p>Tidak. Cukup HP atau laptop dengan Chrome. Printer struk Bluetooth 58 atau 80 mm bisa dipakai dari HP Android dan laptop. iPhone belum bisa mencetak lewat Bluetooth, tetapi struknya tetap bisa dikirim ke WhatsApp.</p></details>
+    <details class="tj"><summary>Apakah pembayaran QRIS terverifikasi otomatis?<span data-i="chevron-down"></span></summary><p>Belum. Kasir menampilkan QRIS toko Anda, lalu Anda memastikan uangnya masuk di aplikasi bank sebelum menekan tombol Uang Sudah Masuk. QRIS otomatis direncanakan di paket Gold.</p></details>
+    <details class="tj"><summary>Bagaimana kalau internet terputus saat melayani?<span data-i="chevron-down"></span></summary><p>Keranjang tetap tersimpan di perangkat. Menyimpan penjualan membutuhkan internet. Bila terputus saat menyimpan, aplikasi mengingatnya dan memastikan ulang tanpa mencatat dua kali.</p></details>
+    <details class="tj"><summary>Apa yang terjadi bila langganan berakhir?<span data-i="chevron-down"></span></summary><p>Ada masa tenggang 7 hari. Setelah itu data Anda tetap tersimpan dan bisa diunduh, dan Anda bisa kembali ke paket Free kapan saja.</p></details>
+  </section>
+
+  <footer class="kkf"><div class="br"><img src="img/ikon-192.png" alt="" width="40" height="40" style="border-radius:12px"><div><b>APM Multi Pos</b><br><small style="color:inherit;opacity:.8">Dibuat oleh APM Digital, Aplikasi Praktis & Mudah</small></div></div><div class="br w" style="gap:10px 22px"><a href="#fitur">Fitur</a><a href="#harga">Harga</a><a href="syarat.html">Syarat & data</a><a href="https://apm-digital.vercel.app/" target="_blank" rel="noopener">APM Digital</a></div></footer>
+  <p class="k2 tengah" style="margin:-8px 0 24px">Layar dan angka di halaman ini memakai data contoh.</p>
+</div>
+<div class="bwp" id="bwp"><a class="t s" href="#" data-wa="konsultasi" target="_blank" rel="noopener">Konsultasi</a><a class="t" href="app.html?demo=1#/demo" data-coba>Coba Demo</a></div>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"APM Multi Pos","applicationCategory":"BusinessApplication","operatingSystem":"Android, iOS, Windows, macOS","url":"https://pos.apmdigital.ai.id/","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"IDR"},{"@type":"Offer","name":"Basic","price":"79000","priceCurrency":"IDR"}],"publisher":{"@type":"Organization","name":"APM Digital"}}</script>
+<script defer src="js/config.js"></script>
+<script defer src="js/ikon.js"></script>
+<script defer src="js/landing.js"></script>
+</body>
+</html>

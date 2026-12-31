@@ -1,0 +1,6 @@
+{
+  // Pengaturan Cloudflare: semua berkas di folder ini disajikan apa adanya
+  "name": "apm-multi-pos",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "not_found_handling": "404-page" }
+}

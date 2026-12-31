@@ -6,7 +6,7 @@ var SpreadsheetApp = G.SpreadsheetApp, CacheService = G.CacheService, Properties
  * Config.gs — Aturan tetap APM Multi Pos: skema tab, paket, peran, dan pesan bawaan.
  * Tidak ada rahasia di berkas ini. Rahasia hanya di Script Properties.
  * ========================================================================== */
-var APP_VERSI = '1.0.0';
+var APP_VERSI = '1.1.0';
 var APP_NAMA = 'APM Multi Pos';
 
 /* Skema tab. Kolom berakhiran ":n" = angka, lainnya disimpan sebagai teks. */
@@ -316,7 +316,9 @@ function jalankan_(aksi, p, token) {
       var h = a.fn(ctx, p); CacheX.put(kunci, h, a.cache > 1 ? a.cache : 300); return { ok: true, data: h };
     }
     if (!a.tulis || a.tanpaKunci) return { ok: true, data: a.fn(ctx, p) };
-    return { ok: true, data: kunci_(function () { if (!a.publik) { ctx = konteks_(token); periksa_(a, ctx); if (ctx.db) pulihkanTulis_(ctx.db); } return a.fn(ctx, p); }) };
+    var hasil = { ok: true, data: kunci_(function () { if (!a.publik) { ctx = konteks_(token); periksa_(a, ctx); if (ctx.db) pulihkanTulis_(ctx.db); } return a.fn(ctx, p); }) };
+    if (a.segera) { kirimSegera_(); if (typeof a.segera === 'function') hasil.data = Object.assign({}, hasil.data, a.segera(p)); }
+    return hasil;
   } catch (e) {
     if (e.kode) return { ok: false, error: { code: e.kode, message: e.message, fields: e.kolom, data: e.data } };
     try { console.error(aksi + ': ' + (e.stack || e.message)); catatGalat_(aksi, e.message); } catch (x) { }
@@ -415,7 +417,8 @@ A['publik.prospek'] = { publik: true, tulis: true, fn: function (c, p) {
 function batasiHarian_(nama, maks) { var c = CacheX.c(), k = 'hari_' + nama + '_' + kini_().slice(0, 10), n = +(c.get(k) || 0); if (n >= maks) throw galat_('PENUH', 'Batas harian sudah tercapai. Coba lagi besok.'); c.put(k, String(n + 1), 21600); }
 
 /* ---------- Daftar toko ---------- */
-A['auth.daftar'] = { publik: true, tulis: true, fn: function (c, p) {
+var statusVerif_ = function (p) { var s = statusEmail_(String(p.email || '').trim().toLowerCase(), 'VERIFIKASI'); return { surat: { status: s.status, waktu: s.waktu } }; };
+A['auth.daftar'] = { publik: true, tulis: true, segera: statusVerif_, fn: function (c, p) {
   if (p.situs) return { ok: 1, jenis: 'VERIFIKASI' };                                       // kolom jebakan robot
   wajib_(p, { nama_usaha: 'Nama usaha', jenis_usaha: 'Jenis usaha', nama: 'Nama Anda', email: 'Email', no_wa: 'Nomor WhatsApp', sandi: 'Kata sandi' });
   var em = String(p.email).trim().toLowerCase(), P = pusat_(); if (!emailSah_(em)) throw galat_('ISIAN', 'Email belum benar.', { email: 'Email belum benar' }); if (!hpSah_(p.no_wa)) throw galat_('ISIAN', 'Nomor WhatsApp belum benar.', { no_wa: 'Contoh: 0812xxxxxxx' });
@@ -429,12 +432,12 @@ A['auth.daftar'] = { publik: true, tulis: true, fn: function (c, p) {
   var u = ada || P.tambah('Pengguna', { email: em, versi_sesi: 1, platform: 0, status: 'BARU', dibuat_at: kini_(), mode_tampilan: 'otomatis' });
   P.ubah('Pengguna', u.id, Object.assign({ nama: teks_(p.nama, 80), no_wa: hp_(p.no_wa) }, sandiBaru_(p.sandi)));
   var t = P.cari('Tenant', function (x) { return x.status === 'BARU' && P.cari('Keanggotaan', function (k) { return k.tenant_id === x.id && k.pengguna_id === u.id; }).length; })[0];
-  if (!t) { t = P.tambah('Tenant', { kode: 'T' + ('0000' + (P.semua('Tenant').length + 1)).slice(-4), status: 'BARU', paket_id: 'FREE', dibuat_at: kini_(), terakhir_aktif_at: kini_() }); P.tambah('Keanggotaan', { tenant_id: t.id, pengguna_id: u.id, peran: 'PEMILIK', izin_tambahan: '', status: 'AKTIF', dibuat_at: kini_() }); }
+  if (!t) { t = P.tambah('Tenant', { kode: 'T' + ('0000' + (P.semua('Tenant').length + 1)).slice(-4), status: 'BARU', paket_id: 'FREE', dibuat_at: kini_(), terakhir_aktif_at: kini_() }); P.tambah('Keanggotaan', { tenant_id: t.id, pengguna_id: u.id, peran: 'PEMILIK', izin_tambahan: '', status: 'AKTIF', dibuat_at: kini_() }); pesanAdmin_('Pendaftar baru ' + teks_(p.nama_usaha, 80), teks_(p.nama, 80) + ', ' + em + ', ' + hp_(p.no_wa) + '\nBila email verifikasinya tidak sampai, buka Panel APM > Pendaftar untuk mengirim tautannya lewat WhatsApp.\n' + urlApp_('tunggu')); }
   P.ubah('Tenant', t.id, { nama_usaha: teks_(p.nama_usaha, 80), jenis_usaha: p.jenis_usaha, zona_waktu: ZONA[p.zona_waktu] ? p.zona_waktu : 'WITA', no_wa: hp_(p.no_wa) });
   kirimVerifikasi_(u, t); return { jenis: 'VERIFIKASI', email: em };
 } };
 function kirimVerifikasi_(u, t) { pesanApm_('VERIFIKASI', u, { toko: t.nama_usaha, tautan: urlApp_('verifikasi/' + kodeSekali_('VERIFIKASI', u.id, 1440)) }); }
-A['auth.kirimUlang'] = { publik: true, tulis: true, fn: function (c, p) { var u = cariEmail_(p.email); batasiHarian_('ulang_' + hashTeks_(p.email).slice(0, 10), 5); if (u && u.status === 'BARU') { var k = pusat_().cari('Keanggotaan', function (x) { return x.pengguna_id === u.id; })[0], t = k && pusat_().ambil('Tenant', k.tenant_id); if (t) kirimVerifikasi_(u, t); } return { ok: 1 }; } };
+A['auth.kirimUlang'] = { publik: true, tulis: true, segera: statusVerif_, fn: function (c, p) { var u = cariEmail_(p.email); batasiHarian_('ulang_' + hashTeks_(p.email).slice(0, 10), 5); if (u && u.status === 'BARU') { var k = pusat_().cari('Keanggotaan', function (x) { return x.pengguna_id === u.id; })[0], t = k && pusat_().ambil('Tenant', k.tenant_id); if (t) kirimVerifikasi_(u, t); } return { ok: 1 }; } };
 A['auth.verifikasi'] = { publik: true, tulis: true, fn: function (c, p) {
   var P = pusat_(), r = pakaiKode_('VERIFIKASI', p.kode), u = P.wajib('Pengguna', r.tenant_id, 'Akun'); P.ubah('Undangan', r.id, { status: 'DIPAKAI' }); P.ubah('Pengguna', u.id, { status: 'AKTIF', verifikasi_at: kini_() });
   var k = P.cari('Keanggotaan', function (x) { return x.pengguna_id === u.id; })[0], t = P.ambil('Tenant', k.tenant_id); if (t.status === 'BARU') siapkanToko_(t);
@@ -490,7 +493,7 @@ function masukkan_(u, k, info) {
   return { token: buatToken_({ u: u.id, k: k.id, d: d.id, v: u.versi_sesi, g: info && info.ingat ? 1 : 0 }), perangkat: d.id };
 }
 A['auth.keluar'] = { tulis: true, bebas: true, terbatas: true, fn: function (c) { if (c.did && pusat_().ambil('Perangkat', c.did)) pusat_().ubah('Perangkat', c.did, { status: 'KELUAR' }); return { ok: 1 }; } };
-A['auth.lupaSandi'] = { publik: true, tulis: true, fn: function (c, p) { var u = cariEmail_(p.email); batasiHarian_('lupa_' + hashTeks_(p.email).slice(0, 10), 5); if (u && u.status === 'AKTIF') pesanApm_('RESET', u, { tautan: urlApp_('sandi-baru/' + kodeSekali_('RESET', u.id, 30)) }); return { ok: 1 }; } };
+A['auth.lupaSandi'] = { publik: true, tulis: true, segera: true, fn: function (c, p) { var u = cariEmail_(p.email); batasiHarian_('lupa_' + hashTeks_(p.email).slice(0, 10), 5); if (u && u.status === 'AKTIF') pesanApm_('RESET', u, { tautan: urlApp_('sandi-baru/' + kodeSekali_('RESET', u.id, 30)) }); return { ok: 1 }; } };
 A['auth.resetSandi'] = { publik: true, tulis: true, fn: function (c, p) { var P = pusat_(), r = pakaiKode_('RESET', p.kode), u = P.wajib('Pengguna', r.tenant_id, 'Akun'); P.ubah('Pengguna', u.id, Object.assign(sandiBaru_(p.sandi), { versi_sesi: u.versi_sesi + 1, gagal_login: 0, kunci_sampai: '' })); P.ubah('Undangan', r.id, { status: 'DIPAKAI' }); return { ok: 1 }; } };
 A['auth.gantiSandi'] = { tulis: true, bebas: true, terbatas: true, fn: function (c, p) {
   var P = pusat_(), u = P.ambil('Pengguna', c.uid), ck = CacheX.c(), kk = 'sandi_gagal_' + c.uid, n = +(ck.get(kk) || 0);
@@ -512,7 +515,7 @@ function totpCocok_(r, kode) { var n = Math.floor(Date.now() / 30000); kode = St
 /* ---------- Boot: semua kebutuhan kerangka dalam satu panggilan ---------- */
 A['auth.boot'] = { bebas: true, cache: 1, fn: function (c) {
   var o = { saya: { id: c.uid, nama: c.nama, email: c.email, mode: c.mode, platform: c.platform, no_wa: pusat_().ambil('Pengguna', c.uid).no_wa }, versi: APP_VERSI };
-  if (c.platform) { var P = pusat_(), kp = kapasitas_(); o.platform = { kapasitas: kp, tagihan: P.cari('Tagihan', function (x) { return x.status === 'MENUNGGU'; }).length, tiket: P.cari('Tiket', function (x) { return x.status === 'BARU'; }).length }; return o; }
+  if (c.platform) { var P = pusat_(), kp = kapasitas_(); o.platform = { kapasitas: kp, tagihan: P.cari('Tagihan', function (x) { return x.status === 'MENUNGGU'; }).length, tiket: P.cari('Tiket', function (x) { return x.status === 'BARU'; }).length, baru: P.cari('Tenant', function (x) { return x.status === 'BARU'; }).length }; return o; }
   if (!c.tid) { o.langkah = c.perlu2fa ? 'KODE' : 'PILIH'; return o; }
   var pr = profil_(c.db), pk = pakai_(c), anggota = pusat_().cari('Keanggotaan', function (k) { return k.pengguna_id === c.uid && k.status === 'AKTIF'; }).length;
   o.toko = { nama: c.toko, kode: c.kode, jenis: c.jenis, bengkel: c.jenis.indexOf('BENGKEL') === 0, zona: c.zona, z: c.z, logo: pr.logo_file_id, alamat: pr.alamat, no_wa: pr.no_wa, warna: (pr.izinkan_warna_staf === '1' && c.warna_pribadi) || pr.warna_merek, warna_toko: pr.warna_merek, warna_staf: pr.izinkan_warna_staf === '1', panduan: pr.panduan_selesai, banyak: anggota > 1 };
@@ -1010,13 +1013,29 @@ A['notif.simpan'] = { tulis: true, peran: 'PEMILIK', terbatas: true, fn: functio
 } };
 A['notif.log'] = { peran: 'PEMILIK', fn: function (c) { return pusat_().cari('Antrean_Pesan', function (a) { return a.tenant_id === c.tid && a.prioritas === 3; }).slice(-40).reverse().map(function (a) { return { kanal: a.kanal, nama: a.nama, tujuan: samarkan_(a.tujuan), kejadian: (KEJADIAN_TOKO[a.kejadian] || {}).label || a.kejadian, status: a.status, respon: a.respon, waktu: a.dibuat_at }; }); } };
 A['pesan.kuras'] = { publik: true, tulis: true, tanpaKunci: true, fn: function () { return { terkirim: kurasPesan_(8) }; } };
-function kurasPesan_(maks) {
-  var c = CacheX.c(); if (!c.get('antrean')) return 0; if (c.get('menguras')) return 0; c.put('menguras', '1', 40); var ambil, n = 0;
+/* paksa = periksa sheet langsung. Penanda cache hanya penghemat; Google boleh membuangnya kapan saja, jadi tidak boleh jadi satu-satunya penentu. */
+function kurasPesan_(maks, paksa, pentingSaja) {
+  var c = CacheX.c(); if (!paksa && !c.get('antrean')) return 0; if (c.get('menguras')) return 0; c.put('menguras', '1', 40); var ambil, n = 0;
   try {
-    ambil = kunci_(function () { var P = pusat_(), w = kini_(), q = P.cari('Antrean_Pesan', function (a) { return (a.status === 'ANTRE' && a.kirim_setelah <= w) || (a.status === 'PROSES' && a.kirim_setelah < new Date(Date.now() - 600000).toISOString()); }).sort(function (a, b) { return a.prioritas - b.prioritas; }); if (!q.length) { if (!P.cari('Antrean_Pesan', function (a) { return a.status === 'ANTRE'; }).length) c.remove('antrean'); return []; } var sisa = MailApp.getRemainingDailyQuota(); return q.filter(function (a) { if (a.kanal !== 'EMAIL') return true; if (sisa <= 0 || (sisa <= 15 && a.prioritas > 1)) return false; sisa--; return true; }).slice(0, maks || 20).map(function (a) { P.ubah('Antrean_Pesan', a.id, { status: 'PROSES', kirim_setelah: w }); return Object.assign({}, a); }); });
+    ambil = kunci_(function () { var P = pusat_(), w = kini_(), q = P.cari('Antrean_Pesan', function (a) { return (a.status === 'ANTRE' && a.kirim_setelah <= w) || (a.status === 'PROSES' && a.kirim_setelah < new Date(Date.now() - 600000).toISOString()); }).sort(function (a, b) { return a.prioritas - b.prioritas; }); if (!q.length) { if (!P.cari('Antrean_Pesan', function (a) { return a.status === 'ANTRE'; }).length) c.remove('antrean'); return []; } var sisa = MailApp.getRemainingDailyQuota(); return q.filter(function (a) { if (pentingSaja && a.prioritas > 1) return false; if (a.kanal !== 'EMAIL') return true; if (sisa <= 0 || (sisa <= 15 && a.prioritas > 1)) return false; sisa--; return true; }).slice(0, maks || 20).map(function (a) { P.ubah('Antrean_Pesan', a.id, { status: 'PROSES', kirim_setelah: w }); return Object.assign({}, a); }); });
     var hasil = ambil.map(function (a) { try { return kirimSatu_(a); } catch (e) { return { ok: false, r: e.message }; } });
     if (ambil.length) kunci_(function () { var P = pusat_(); ambil.forEach(function (a, i) { var h = hasil[i], k = a.percobaan + 1; if (h.ok) n++; P.ubah('Antrean_Pesan', a.id, h.ok ? { status: 'TERKIRIM', respon: '', percobaan: k, dikirim_at: kini_(), isi: a.prioritas === 1 ? '(disembunyikan)' : a.isi } : { status: k >= 3 ? 'GAGAL' : 'ANTRE', percobaan: k, respon: teks_(h.r, 200), kirim_setelah: new Date(Date.now() + k * 300000).toISOString() }); }); });
   } finally { c.remove('menguras'); } return n;
+}
+/* Email penting (verifikasi, reset sandi) dikirim pada permintaan yang sama, tidak menunggu jadwal */
+function kirimSegera_() { try { kurasPesan_(4, true, true); } catch (e) { console.error('kirimSegera_: ' + e.message); } }
+/* Pesan kesalahan Google diterjemahkan supaya Super Admin tahu harus berbuat apa */
+function artiGalat_(r) {
+  r = String(r || ''); if (!r) return '';
+  if (/too many times|quota|limit exceeded|kuota/i.test(r)) return 'Jatah email Google hari ini sudah habis. Terisi lagi dalam 24 jam.';
+  if (/permission|authoriz|izin|scope/i.test(r)) return 'Google belum diberi izin mengirim email. Di Apps Script, jalankan setupAppEnvironment sekali lagi lalu tekan Izinkan.';
+  if (/invalid email|recipient/i.test(r)) return 'Alamat email tujuan tidak benar.';
+  return r;
+}
+function statusEmail_(tujuan, kejadian) {
+  var a = pusat_().cari('Antrean_Pesan', function (x) { return x.kanal === 'EMAIL' && x.tujuan === tujuan && x.kejadian === kejadian; }).pop(); if (!a) return { status: 'TIDAK_ADA', alasan: '', waktu: '' };
+  var habis = a.status === 'ANTRE' && !a.percobaan && MailApp.getRemainingDailyQuota() <= 0;
+  return { status: a.status === 'TERKIRIM' ? 'TERKIRIM' : a.status === 'GAGAL' || a.percobaan || habis ? 'GAGAL' : 'ANTRE', alasan: habis ? artiGalat_('quota') : artiGalat_(a.respon), waktu: a.dikirim_at || a.dibuat_at };
 }
 function kirimSatu_(a) {
   if (a.kanal === 'EMAIL') { MailApp.sendEmail({ to: a.tujuan, subject: a.subjek, name: APP_NAMA, body: a.isi, htmlBody: htmlEmail_(a.subjek, a.isi) }); return { ok: true }; }
@@ -1032,7 +1051,7 @@ function htmlEmail_(s, isi) { var e = function (x) { return String(x).replace(/[
 A['apm.ringkasan'] = { platform: true, fn: function (c) {
   var P = pusat_(), t = P.cari('Tenant', function (x) { return x.status === 'AKTIF'; }), bl = kini_().slice(0, 7), tg = P.cari('Tagihan', function (x) { return x.status === 'LUNAS'; }), mrr = 0, basic = 0, g = { label: [], free: [], basic: [] }, lk = {}; P.semua('Langganan').forEach(function (l) { lk[l.tenant_id] = l; if (l.paket_id !== 'FREE' && l.berakhir_at > kini_()) { basic++; var pk = P.ambil('Paket', l.paket_id); mrr += l.siklus === 'TAHUNAN' ? Math.round(pk.harga_tahunan / 12) : pk.harga_bulanan; } });
   for (var i = 4; i >= 0; i--) { var a = new Date(Date.now() - (i + 1) * 7 * 86400000).toISOString(), b = new Date(Date.now() - i * 7 * 86400000).toISOString(), z = t.filter(function (x) { return x.dibuat_at > a && x.dibuat_at <= b; }); g.label.push(+tglLokal_(b, 8).slice(8) + ' ' + BLN[+tglLokal_(b, 8).slice(5, 7) - 1]); g.free.push(z.filter(function (x) { return x.paket_id === 'FREE'; }).length); g.basic.push(z.filter(function (x) { return x.paket_id !== 'FREE'; }).length); }
-  return { pendapatan: jml_(tg.filter(function (x) { return x.dibayar_at.slice(0, 7) === bl; }), 'nominal'), mrr: mrr, kapasitas: kapasitas_(), basic: basic, free: t.length - basic, menunggu: P.cari('Tagihan', function (x) { return x.status === 'MENUNGGU'; }).length, tunggu: P.cari('Daftar_Tunggu', function (x) { return x.status === 'MENUNGGU'; }).length, prospek: P.cari('Prospek', function (x) { return x.status === 'BARU'; }).length, tiket: P.cari('Tiket', function (x) { return x.status === 'BARU'; }).length, grafik: g };
+  return { pendapatan: jml_(tg.filter(function (x) { return x.dibayar_at.slice(0, 7) === bl; }), 'nominal'), mrr: mrr, kapasitas: kapasitas_(), basic: basic, free: t.length - basic, menunggu: P.cari('Tagihan', function (x) { return x.status === 'MENUNGGU'; }).length, tunggu: P.cari('Daftar_Tunggu', function (x) { return x.status === 'MENUNGGU'; }).length, baru: P.cari('Tenant', function (x) { return x.status === 'BARU'; }).length, prospek: P.cari('Prospek', function (x) { return x.status === 'BARU'; }).length, tiket: P.cari('Tiket', function (x) { return x.status === 'BARU'; }).length, grafik: g };
 } };
 A['apm.toko'] = { platform: true, fn: function () {
   var P = pusat_(), q = {}, bl = tglLokal_(kini_(), 8).slice(0, 7); P.semua('Kuota_Ringkas').forEach(function (k) { if (k.periode === bl) q[k.tenant_id] = k; });
@@ -1043,7 +1062,24 @@ A['apm.mintaIzin'] = { platform: true, tulis: true, fn: function (c, p) { wajib_
 /* Diagnosa toko: hanya bila pemilik mengizinkan dan masih berlaku */
 function punyaIzin_(tid) { return pusat_().cari('Izin_Dukungan', function (z) { return z.tenant_id === tid && z.status === 'DISETUJUI' && z.berakhir_at > kini_(); }).length > 0; }
 A['apm.diagnosa'] = { platform: true, tulis: true, fn: function (c, p) { if (!punyaIzin_(p.id)) throw galat_('TOLAK', 'Pemilik toko belum memberi izin.'); var P = pusat_(), t = P.wajib('Tenant', p.id, 'Toko'), db = berkas_(t.file_id, 'T'); auditP_(c, 'LIHAT', 'Data toko', t.id, 'Diagnosa'); return { stok: cekStok_(db), menulis: db.cari('Penjualan', function (x) { return x.status_tulis === 'MENULIS'; }).length, pengaturan: (function (x) { return { struk_lebar: x.struk_lebar, pajak: x.pajak_persen, pembulatan: x.pembulatan, wajib_shift: x.wajib_shift, notif_wa: x.notif_wa }; })(profil_(db)), audit: db.semua('Audit').slice(-30).reverse().map(function (a) { return { w: a.waktu, p: a.pelaku, r: a.aksi + ' ' + a.objek + ': ' + a.ringkasan }; }) }; } };
-A['apm.kapasitas'] = { platform: true, fn: function () { var P = pusat_(); return { kapasitas: kapasitas_(), tunggu: P.cari('Daftar_Tunggu', function (x) { return x.status === 'MENUNGGU'; }).map(function (x) { return { id: x.id, nama: x.nama_usaha, jenis: JENIS_USAHA[x.jenis_usaha], email: x.email, no_wa: x.no_wa, waktu: x.dibuat_at }; }), prospek: P.semua('Prospek').slice(-60).reverse().map(function (x) { return { id: x.id, nama: x.nama, usaha: x.nama_usaha, no_wa: x.no_wa, paket: x.paket, catatan: x.catatan, status: x.status, waktu: x.dibuat_at }; }) }; } };
+A['apm.kapasitas'] = { platform: true, fn: function () { var P = pusat_(); return { kapasitas: kapasitas_(), baru: belumVerif_(P), tunggu: P.cari('Daftar_Tunggu', function (x) { return x.status === 'MENUNGGU'; }).map(function (x) { return { id: x.id, nama: x.nama_usaha, jenis: JENIS_USAHA[x.jenis_usaha], email: x.email, no_wa: x.no_wa, waktu: x.dibuat_at }; }), prospek: P.semua('Prospek').slice(-60).reverse().map(function (x) { return { id: x.id, nama: x.nama, usaha: x.nama_usaha, no_wa: x.no_wa, paket: x.paket, catatan: x.catatan, status: x.status, waktu: x.dibuat_at }; }) }; } };
+/* Pendaftar yang belum membuka email verifikasi: admin bisa mengirim tautannya sendiri atau mengaktifkan */
+function belumVerif_(P) { return P.cari('Tenant', function (t) { return t.status === 'BARU'; }).slice(-40).reverse().map(function (t) { var o = pemilikToko_(t.id) || {}; return { id: t.id, nama: t.nama_usaha, jenis: JENIS_USAHA[t.jenis_usaha], pemilik: o.nama || '', email: o.email || '', no_wa: t.no_wa, waktu: t.dibuat_at, surat: o.email ? statusEmail_(o.email, 'VERIFIKASI') : null }; }); }
+function pendaftar_(id) { var t = pusat_().wajib('Tenant', id, 'Pendaftar'), o = pemilikToko_(id); if (t.status !== 'BARU' || !o) throw galat_('ISIAN', 'Pendaftar ini sudah aktif.'); return { t: t, u: o }; }
+A['apm.verifTautan'] = { platform: true, tulis: true, fn: function (c, p) { var x = pendaftar_(p.id); auditP_(c, 'BUAT', 'Tautan verifikasi', x.t.id, x.u.email); return { tautan: urlApp_('verifikasi/' + kodeSekali_('VERIFIKASI', x.u.id, 1440)), nama: x.u.nama, toko: x.t.nama_usaha, no_wa: x.t.no_wa }; } };
+A['apm.verifAktifkan'] = { platform: true, tulis: true, fn: function (c, p) { var x = pendaftar_(p.id), P = pusat_(); P.ubah('Pengguna', x.u.id, { status: 'AKTIF', verifikasi_at: kini_() }); siapkanToko_(x.t); auditP_(c, 'AKTIF', 'Pendaftar', x.t.id, 'Diaktifkan tanpa email: ' + x.u.email); return { ok: 1, no_wa: x.t.no_wa, nama: x.u.nama, toko: x.t.nama_usaha, masuk: urlApp_('masuk') }; } };
+/* Tes email dikirim langsung, jadi pesan kesalahan dari Google terlihat apa adanya */
+A['apm.tesEmail'] = { platform: true, tulis: true, tanpaKunci: true, fn: function (c) {
+  var ke = pengaturan_('EMAIL_APM') || c.email, r = { ke: ke, sisa: MailApp.getRemainingDailyQuota() };
+  try { MailApp.sendEmail({ to: ke, subject: 'Tes email ' + APP_NAMA, name: APP_NAMA, body: 'Email dari ' + APP_NAMA + ' berfungsi.', htmlBody: htmlEmail_('Tes email berhasil', 'Kalau Anda membaca ini, email verifikasi untuk pendaftar juga bisa terkirim.') }); r.ok = 1; } catch (e) { r.ok = 0; r.alasan = artiGalat_(teks_(e.message, 300)); r.asli = teks_(e.message, 300); }
+  return r;
+} };
+A['apm.pesanUlang'] = { platform: true, tulis: true, tanpaKunci: true, fn: function () {
+  var b = new Date(Date.now() - 2 * 86400000).toISOString(); kunci_(function () { var P = pusat_(); P.cari('Antrean_Pesan', function (a) { return a.dibuat_at > b && (a.status === 'GAGAL' || a.status === 'ANTRE'); }).forEach(function (a) { P.ubah('Antrean_Pesan', a.id, { status: 'ANTRE', percobaan: 0, kirim_setelah: kini_() }); }); });
+  return { terkirim: kurasPesan_(20, true) };
+} };
+A['apm.pasangJadwal'] = { platform: true, tulis: true, tanpaKunci: true, fn: function () { pasangPemicu(); setProp_('PEMICU_AKHIR', prop_('PEMICU_AKHIR') || ''); return { ok: 1 }; } };
+function jadwalAktif_() { try { return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'pemicuBerkala'; }) ? 1 : 0; } catch (e) { return -1; } }
 A['apm.kapasitasSimpan'] = { platform: true, tulis: true, fn: function (c, p) { var P = pusat_(); P.simpan('Pengaturan_Platform', 'BATAS_TOKO', { nilai: String(angka_(p.batas, 0, 1000)) }); P.simpan('Pengaturan_Platform', 'PENDAFTARAN', { nilai: p.buka ? '1' : '0' }); auditP_(c, 'UBAH', 'Batas toko', '', p.batas + ', pendaftaran ' + (p.buka ? 'dibuka' : 'ditutup')); return { ok: 1 }; } };
 A['apm.beriTempat'] = { platform: true, tulis: true, fn: function (c, p) { var P = pusat_(), k = kapasitas_(); if (k.terpakai >= k.batas) throw galat_('PENUH', 'Tempat masih penuh. Naikkan batas dulu.'); var x = P.wajib('Daftar_Tunggu', p.id, 'Pendaftar'); P.ubah('Daftar_Tunggu', x.id, { status: 'DIUNDANG' }); pesanApm_('TEMPAT', { email: x.email, no_wa: x.no_wa }, { toko: x.nama_usaha, tautan: urlApp_('daftar') }); return { ok: 1 }; } };
 A['apm.prospekStatus'] = { platform: true, tulis: true, fn: function (c, p) { pusat_().ubah('Prospek', p.id, { status: p.status === 'SELESAI' ? 'SELESAI' : 'DIHUBUNGI' }); return { ok: 1 }; } };
@@ -1059,7 +1095,7 @@ A['apm.tiket'] = { platform: true, fn: function () { var P = pusat_(), u = { KRI
 A['apm.tiketBalas'] = { platform: true, tulis: true, fn: function (c, p) { var P = pusat_(), t = P.wajib('Tiket', p.id, 'Tiket'); if (p.isi) { P.tambah('Pesan_Tiket', { tiket_id: t.id, dari: 'APM', nama: 'Tim APM', isi: teks_(p.isi, 2000), waktu: kini_() }); pesanApm_('TIKET', pemilikToko_(t.tenant_id), { nomor: t.nomor, isi: teks_(p.isi, 600), tautan: urlApp_('bantuan') }, t.tenant_id); } P.ubah('Tiket', t.id, { status: p.selesai ? 'SELESAI' : 'DIBALAS', diperbarui_at: kini_() }); return { ok: 1 }; } };
 A['apm.kesehatan'] = { platform: true, fn: function () {
   var P = pusat_(), bk = P.semua('Catatan_Backup'), hr = {}, akhir = bk.length ? bk[bk.length - 1].dibuat_at.slice(0, 10) : '', tk = {}, q = P.semua('Antrean_Pesan'), hari = kini_().slice(0, 10), bl = tglLokal_(kini_(), 8).slice(0, 7); P.semua('Tenant').forEach(function (t) { tk[t.id] = t.nama_usaha; }); var bh = bk.filter(function (b) { return b.dibuat_at.slice(0, 10) === akhir; }), gagal = bh.filter(function (b) { return b.status !== 'BERHASIL' && !bh.some(function (x) { return x.tenant_id === b.tenant_id && x.status === 'BERHASIL'; }); });
-  return { backup: { waktu: bh.length ? bh[bh.length - 1].dibuat_at : '', berhasil: bh.filter(function (b) { return b.status === 'BERHASIL'; }).length, gagal: gagal.map(function (b) { return { nama: b.nama, pesan: b.pesan }; }), basi: !bh.length || new Date(bh[bh.length - 1].dibuat_at) < Date.now() - 36 * 3600000 }, email: { kirim: q.filter(function (a) { return a.kanal === 'EMAIL' && a.dikirim_at.slice(0, 10) === hari; }).length, sisa: MailApp.getRemainingDailyQuota(), antre: q.filter(function (a) { return a.status === 'ANTRE'; }).length, gagal: q.filter(function (a) { return a.status === 'GAGAL'; }).length }, file: P.cari('Kuota_Ringkas', function (k) { return k.periode === bl; }).sort(function (a, b) { return b.jumlah_sel - a.jumlah_sel; }).slice(0, 8).map(function (k) { return { toko: tk[k.tenant_id], sel: k.jumlah_sel }; }), galat: P.semua('Catatan_Galat').slice(-20).reverse().map(function (g) { return { aksi: g.aksi, pesan: g.pesan, waktu: g.waktu }; }), audit: P.semua('Audit_Platform').slice(-25).reverse().map(function (a) { return { w: a.waktu, r: a.aksi + ' ' + a.objek + (a.tenant_id ? ' · ' + (tk[a.tenant_id] || '') : '') + (a.ringkasan ? ': ' + a.ringkasan : '') }; }), malam: prop_('MALAM_SELESAI') };
+  return { backup: { waktu: bh.length ? bh[bh.length - 1].dibuat_at : '', berhasil: bh.filter(function (b) { return b.status === 'BERHASIL'; }).length, gagal: gagal.map(function (b) { return { nama: b.nama, pesan: b.pesan }; }), basi: !bh.length || new Date(bh[bh.length - 1].dibuat_at) < Date.now() - 36 * 3600000 }, email: { kirim: q.filter(function (a) { return a.kanal === 'EMAIL' && a.dikirim_at.slice(0, 10) === hari; }).length, sisa: MailApp.getRemainingDailyQuota(), antre: q.filter(function (a) { return a.status === 'ANTRE'; }).length, gagal: q.filter(function (a) { return a.status === 'GAGAL'; }).length, jadwal: jadwalAktif_(), jadwal_akhir: prop_('PEMICU_AKHIR'), macet: q.filter(function (a) { return a.status === 'GAGAL' || a.status === 'ANTRE' || a.status === 'PROSES'; }).slice(-12).reverse().map(function (a) { return { kanal: a.kanal, ke: a.tujuan, judul: a.subjek || a.kejadian, status: a.status, respon: artiGalat_(a.respon), waktu: a.dibuat_at }; }) }, app_url: prop_('APP_URL') || urlApp_(''), file: P.cari('Kuota_Ringkas', function (k) { return k.periode === bl; }).sort(function (a, b) { return b.jumlah_sel - a.jumlah_sel; }).slice(0, 8).map(function (k) { return { toko: tk[k.tenant_id], sel: k.jumlah_sel }; }), galat: P.semua('Catatan_Galat').slice(-20).reverse().map(function (g) { return { aksi: g.aksi, pesan: g.pesan, waktu: g.waktu }; }), audit: P.semua('Audit_Platform').slice(-25).reverse().map(function (a) { return { w: a.waktu, r: a.aksi + ' ' + a.objek + (a.tenant_id ? ' · ' + (tk[a.tenant_id] || '') : '') + (a.ringkasan ? ': ' + a.ringkasan : '') }; }), malam: prop_('MALAM_SELESAI') };
 } };
 A['apm.backupSekarang'] = { platform: true, tulis: true, tanpaKunci: true, fn: function () { setProp_('MALAM_IDX', '0'); jadwalLanjut_(); return { ok: 1 }; } };
 A['apm.atur'] = { platform: true, fn: function () { var o = {}; ['WA_APM', 'EMAIL_APM', 'REKENING', 'QRIS_TEKS'].forEach(function (k) { o[k] = pengaturan_(k); }); o.qris = pengaturan_('QRIS_GAMBAR') ? 1 : 0; o.token = samarkan_(prop_('WA_APM_TOKEN')); o.app_url = prop_('APP_URL'); return o; } };
@@ -1072,7 +1108,7 @@ A['apm.aturSimpan'] = { platform: true, tulis: true, fn: function (c, p) {
 /* ============================================================================
  * Tugas.gs — Pekerjaan otomatis: antrean pesan, backup malam, pemeriksaan stok, pengingat langganan.
  * ========================================================================== */
-function pemicuBerkala() { try { kurasPesan_(25); } catch (e) { console.error('antrean: ' + e.message); } }
+function pemicuBerkala() { try { setProp_('PEMICU_AKHIR', kini_()); kurasPesan_(25, true); } catch (e) { console.error('antrean: ' + e.message); } }
 function jadwalLanjut_() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'lanjutMalam') ScriptApp.deleteTrigger(t); }); ScriptApp.newTrigger('lanjutMalam').timeBased().after(60000).create(); }
 function tugasMalam() { setProp_('MALAM_IDX', '0'); lanjutMalam(); }
 function lanjutMalam() {

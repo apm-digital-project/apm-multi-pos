@@ -10,7 +10,7 @@ const lalu = iso => { const m = Math.max(0, Math.round((Date.now() - new Date(is
 const ik = (n, c) => `<svg class="i${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${(window.IKON || {})[n] || ''}</svg>`, jeda = ms => new Promise(r => setTimeout(r, ms)), tunda = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 const acakId = n => { const b = crypto.getRandomValues(new Uint8Array(n || 16)); return [...b].map(x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
 /* ---------- Mode demo ---------- */
-const VERSI = '1.1.0';   // harus sama dengan APP_VERSI di backend/Config.gs
+const VERSI = '1.2.0';   // harus sama dengan APP_VERSI di backend/Config.gs
 const DEMO = window.MODE_DEMO === true || window.APM_DEMO || !/^https:\/\/script\.google\.com\/.+\/exec/.test(CFG.GAS_API_URL || '') && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(CFG.GAS_API_URL || '');
 const KP = DEMO ? 'demo_' : '', sesiS = { a: k => { try { return sessionStorage.getItem(KP + k); } catch (x) { return null; } }, s: (k, v) => { try { v === null ? sessionStorage.removeItem(KP + k) : sessionStorage.setItem(KP + k, v); } catch (x) { } } };
 const lokalS = { a: (k, d) => { try { const v = localStorage.getItem(KP + k); return v === null ? d : JSON.parse(v); } catch (x) { return d; } }, s: (k, v) => { try { v === undefined || v === null ? localStorage.removeItem(KP + k) : localStorage.setItem(KP + k, JSON.stringify(v)); } catch (x) { } } };
@@ -20,7 +20,7 @@ let _demo; const siapDemo = () => _demo || (_demo = (window.DemoBackend ? Promis
 
 /* ---------- API ---------- */
 class ApiGalat extends Error { constructor(o) { super((o && o.message) || 'Terjadi masalah.'); this.kode = (o && o.code) || 'SERVER'; this.kolom = o && o.fields; this.data = o && o.data; } }
-const TULIS = /\.(simpan|refund|verifikasi|buka|tutup|catat|arsip|impor|sesuaikan|terima|batal|retur|buat|estimasi|setujui|tugaskan|pindah|part|foto|invoice|catatan|pilih|bukti|berhenti|turun|balas|jawab|undang|batalUndang|ubah|keluarkan|simpan\w+|tokoStatus|mintaIzin|diagnosa|kapasitasSimpan|beriTempat|prospekStatus|paketSimpan|tagihan(Setujui|Tolak)|tiketBalas|backupSekarang|aturSimpan|migrasi|masuk|daftar|keluar|kode|pilihToko|prospek|kuras|lupaSandi|resetSandi|gantiSandi|ubahAkun|terimaUndangan|kirimUlang|verifTautan|verifAktifkan|tesEmail|pesanUlang|pasangJadwal)$/;
+const TULIS = /\.(simpan|refund|verifikasi|buka|tutup|catat|arsip|impor|sesuaikan|terima|batal|retur|buat|estimasi|setujui|tugaskan|pindah|part|foto|invoice|catatan|pilih|bukti|berhenti|turun|balas|jawab|undang|batalUndang|ubah|keluarkan|simpan\w+|tokoStatus|mintaIzin|diagnosa|kapasitasSimpan|beriTempat|prospekStatus|paketSimpan|tagihan(Setujui|Tolak)|tiketBalas|backupSekarang|aturSimpan|migrasi|masuk|daftar|keluar|kode|pilihToko|prospek|kuras|lupaSandi|resetSandi|gantiSandi|ubahAkun|terimaUndangan|kirimUlang|verifTautan|verifAktifkan|tesEmail|pesanUlang|pasangJadwal|emailSimpan)$/;
 const API = {
   bilah(n) { const b = $('#bilah'); if (!b) return; this._n = Math.max(0, (this._n || 0) + n); if (this._n) { b.style.opacity = 1; b.style.width = '70%'; } else { b.style.width = '100%'; setTimeout(() => { if (!this._n) { b.style.opacity = 0; b.style.width = 0; } }, 200); } },
   async kirim(req, coba) {

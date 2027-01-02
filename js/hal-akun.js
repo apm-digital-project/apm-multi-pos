@@ -1,5 +1,5 @@
 /* hal-akun.js — Masuk, daftar, verifikasi, undangan, siapkan toko, struk digital, cek kwitansi. */
-const LOGO = '<a class="lg" href="./"><img src="img/ikon-192.png" alt="">APM Multi Pos</a>';
+const LOGO = '<div class="mrk"><a class="lg" href="./"><img src="img/logo-192.png" alt="">APM Multi Pos</a><p class="moto">Jualan Rapi, Untung Terlihat</p></div>';
 const Pub = (isi, lebar) => `<div class="pb1">${LOGO}<div class="k jr b" ${lebar ? `style="width:min(${lebar}px,100%)"` : ''}>${isi}</div></div>`;
 const PESAN_KODE = new Set(['TERKUNCI']);
 /* Ganti kata sandi: dipakai pemilik toko, staf, dan Super Admin */

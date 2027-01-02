@@ -2,7 +2,7 @@
  * Data hanya ada di browser ini. Tidak ada yang dikirim ke server mana pun. */
 (function (W) {
   'use strict';
-  const KUNCI = 'apm_demo_v1', SANDI = 'demo1234', AKUN = [
+  const KUNCI = 'apm_demo_v2', SANDI = 'demo1234', AKUN = [
     { nama: 'Pemilik', ikon: 'crown', email: 'budi@demo.id', sandi: SANDI, ket: 'Bengkel paket Basic' }, { nama: 'Kasir', ikon: 'shopping-cart', email: 'sari@demo.id', sandi: SANDI, ket: 'Bengkel paket Basic' },
     { nama: 'Mekanik', ikon: 'wrench', email: 'andi@demo.id', sandi: SANDI, ket: 'Bengkel paket Basic' }, { nama: 'Toko Free', ikon: 'store', email: 'rina@demo.id', sandi: SANDI, ket: 'Toko kelontong paket Free' }, { nama: 'Super Admin', ikon: 'shield', email: 'admin@demo.id', sandi: '', ket: 'Panel APM' }];
   /* Data contoh dibuat lewat aksi asli, jadi selalu lolos aturan backend. p = {post, jam, inst, email, S} */

@@ -73,3 +73,12 @@ svg.i{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none;stro
 .mrk{display:grid;justify-items:center;gap:6px}.mrk .lg img{width:64px;height:64px;border-radius:16px}.mrk .lg{flex-direction:column;gap:8px}
 .moto{font-style:italic;font-weight:800;letter-spacing:-.01em;color:var(--pl);font-size:16px;margin:0}
 .hero .hero-moto{display:inline-block;justify-self:start;align-self:flex-start;background:#FFD23F;color:#10184F;border-radius:99px;padding:6px 16px;font-size:16px;line-height:24px}
+
+/* profil & pemberitahuan */
+.in.av{position:relative}.in.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.in.bsr{width:72px;height:72px;font-size:22px}
+#ppn{position:fixed;right:20px;bottom:20px;z-index:75;display:grid;gap:10px;width:min(380px,calc(100% - 40px))}
+#ppn .pp{display:flex;gap:12px;align-items:flex-start;background:var(--kartu);color:var(--teks);border-radius:18px;padding:14px 16px;border:2px solid var(--pl);box-shadow:0 14px 40px rgba(16,17,25,.28);animation:ppmasuk .3s ease-out}
+#ppn .pp .tm{flex:1;min-width:0;overflow-wrap:anywhere}
+@keyframes ppmasuk{from{transform:translateY(24px);opacity:0}}
+@media(max-width:767px){#ppn{left:12px;right:12px;width:auto;top:calc(12px + env(safe-area-inset-top));bottom:auto}}
+@media(prefers-reduced-motion:reduce){#ppn .pp{animation:none}}
